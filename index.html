@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VIP Code Generator (1 per day)</title>
+  <style>
+    :root {
+      --primary: #7c3aed;
+      --primary-dark: #5b21b6;
+      --bg: #0f0f17;
+      --card: #1a1a2e;
+      --text: #e2e8f0;
+      --text-light: #94a3b8;
+      --danger: #f87171;
+      --success: #10b981;
+    }
+
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+      padding-bottom: 80px;
+    }
+
+    .container { max-width: 720px; margin: 0 auto; }
+
+    h1 {
+      text-align: center;
+      font-size: 2.1rem;
+      margin: 20px 0 32px;
+      background: linear-gradient(90deg, #a78bfa, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+      border: 1px solid #2d2d44;
+    }
+
+    .generate-btn {
+      background: linear-gradient(135deg, var(--primary), #a78bfa);
+      color: white;
+      border: none;
+      padding: 16px 32px;
+      font-size: 1.15rem;
+      border-radius: 12px;
+      cursor: pointer;
+      width: 100%;
+      font-weight: 600;
+      margin: 16px 0 24px;
+      transition: all 0.25s ease;
+      box-shadow: 0 6px 20px rgba(124,58,237,0.35);
+    }
+
+    .generate-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(124,58,237,0.5);
+    }
+
+    .generate-btn:disabled {
+      background: #4b5563;
+      cursor: not-allowed;
+      box-shadow: none;
+      opacity: 0.7;
+    }
+
+    .code-display {
+      background: rgba(30,30,50,0.7);
+      border-radius: 12px;
+      padding: 20px;
+      font-family: 'Courier New', monospace;
+      font-size: 1.9rem;
+      text-align: center;
+      letter-spacing: 6px;
+      margin: 16px 0;
+      border: 2px dashed #6d28d9;
+      color: #c4b5fd;
+      user-select: all;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+
+    .code-display.copied::after {
+      content: "COPIED!";
+      position: absolute;
+      top: -38px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--success);
+      color: white;
+      padding: 6px 18px;
+      border-radius: 30px;
+      font-size: 0.9rem;
+      animation: fadeOut 2s forwards;
+    }
+
+    @keyframes fadeOut {
+      0% { opacity:1; transform: translate(-50%,0); }
+      80% { opacity:1; }
+      100% { opacity:0; transform: translate(-50%,-12px); }
+    }
+
+    .history-title {
+      font-size: 1.3rem;
+      margin: 32px 0 16px;
+      color: #c4b5fd;
+    }
+
+    .code-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .code-item {
+      background: rgba(30,30,50,0.6);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-left: 5px solid var(--primary);
+      transition: all 0.22s ease;
+      gap: 12px;
+    }
+
+    .code-item:hover {
+      background: rgba(45,45,70,0.8);
+      transform: translateX(4px);
+    }
+
+    .code-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .code-text {
+      font-family: monospace;
+      font-size: 1.4rem;
+      letter-spacing: 3px;
+      margin-bottom: 4px;
+      word-break: break-all;
+    }
+
+    .expiry {
+      font-size: 0.9rem;
+      color: var(--text-light);
+    }
+
+    .expired {
+      border-left-color: var(--danger);
+      opacity: 0.65;
+    }
+
+    .expired .code-text {
+      text-decoration: line-through;
+      color: #9ca3af;
+    }
+
+    .action-btn {
+      background: rgba(59,130,246,0.15);
+      color: #60a5fa;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      min-width: 80px;
+      transition: all 0.2s;
+    }
+
+    .action-btn:hover {
+      background: rgba(59,130,246,0.35);
+    }
+
+    .delete-btn {
+      background: rgba(239,68,68,0.15);
+      color: #f87171;
+    }
+
+    .delete-btn:hover {
+      background: rgba(239,68,68,0.35);
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--text-light);
+      padding: 40px 20px;
+      font-size: 1.1rem;
+    }
+
+    @media (max-width: 500px) {
+      h1 { font-size: 1.8rem; }
+      .code-display { font-size: 1.55rem; letter-spacing: 4px; }
+      .code-item { flex-direction: column; align-items: stretch; }
+      .code-item .actions { 
+        display: flex; 
+        width: 100%; 
+        gap: 10px; 
+        margin-top: 8px; 
+      }
+      .action-btn { flex: 1; min-width: unset; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>VIP Code Generator</h1>
+
+  <div class="card">
+    <button class="generate-btn" id="generateBtn">Generate New VIP Code</button>
+    <div class="code-display" id="currentCode">— — — — — —</div>
+  </div>
+
+  <div class="card">
+    <div class="history-title">Your VIP Codes (1 per day • expires in 30 days)</div>
+    
+    <div class="code-list" id="codeList"></div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = "vip_codes_2025";
+  const EXPIRY_DAYS = 30;
+
+  function getToday() {
+    return new Date().toISOString().split('T')[0];
+  }
+
+  function generateCode() {
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    let code = "";
+    for (let i = 0; i < 6; i++) {
+      code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return `VIP${code}`;
+  }
+
+  function getExpiryDate() {
+    const date = new Date();
+    date.setDate(date.getDate() + EXPIRY_DAYS);
+    return date.toISOString().split('T')[0];
+  }
+
+  function isExpired(expiry) {
+    return new Date(expiry) < new Date();
+  }
+
+  function loadCodes() {
+    let codes = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    // Remove expired
+    codes = codes.filter(item => !isExpired(item.expiry));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(codes));
+    return codes;
+  }
+
+  function saveCode(code, expiry) {
+    let codes = loadCodes();
+    codes.unshift({
+      code,
+      expiry,
+      created: getToday()
+    });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(codes));
+    renderCodes();
+  }
+
+  function deleteCode(index) {
+    let codes = loadCodes();
+    codes.splice(index, 1);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(codes));
+    renderCodes();
+  }
+
+  function canGenerateToday() {
+    const codes = loadCodes();
+    const today = getToday();
+    return !codes.some(item => item.created === today);
+  }
+
+  function updateGenerateButton() {
+    const btn = document.getElementById("generateBtn");
+    if (canGenerateToday()) {
+      btn.disabled = false;
+      btn.textContent = "Generate New VIP Code";
+    } else {
+      btn.disabled = true;
+      btn.textContent = "You already generated a code today";
+    }
+  }
+
+  function copyToClipboard(text, element) {
+    navigator.clipboard.writeText(text).then(() => {
+      const orig = element.textContent;
+      element.textContent = "COPIED!";
+      element.style.color = "var(--success)";
+      setTimeout(() => {
+        element.textContent = orig;
+        element.style.color = "";
+      }, 1400);
+    });
+  }
+
+  function renderCodes() {
+    const container = document.getElementById("codeList");
+    const codes = loadCodes();
+
+    if (codes.length === 0) {
+      container.innerHTML = `<div class="empty-state">No VIP codes yet.<br>Generate your first code above!</div>`;
+      return;
+    }
+
+    container.innerHTML = "";
+
+    codes.forEach((item, index) => {
+      const expiredClass = isExpired(item.expiry) ? "expired" : "";
+
+      const div = document.createElement("div");
+      div.className = `code-item ${expiredClass}`;
+      div.innerHTML = `
+        <div class="code-info">
+          <div class="code-text">${item.code}</div>
+          <div class="expiry">Expires: ${item.expiry}</div>
+        </div>
+        <div class="actions">
+          <button class="action-btn copy-btn" data-code="${item.code}">Copy</button>
+          <button class="action-btn delete-btn" data-index="${index}">Delete</button>
+        </div>
+      `;
+
+      container.appendChild(div);
+    });
+
+    // Event listeners
+    document.querySelectorAll(".copy-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const code = btn.dataset.code;
+        copyToClipboard(code, btn);
+      });
+    });
+
+    document.querySelectorAll(".delete-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const idx = parseInt(btn.dataset.index);
+        deleteCode(idx);
+      });
+    });
+  }
+
+  // ─── Main ────────────────────────────────────────
+
+  document.getElementById("generateBtn").addEventListener("click", () => {
+    if (!canGenerateToday()) return;
+
+    const code = generateCode();
+    const expiry = getExpiryDate();
+
+    document.getElementById("currentCode").textContent = code;
+    saveCode(code, expiry);
+
+    // Update button state
+    updateGenerateButton();
+  });
+
+  // Initial load
+  updateGenerateButton();
+  renderCodes();
+</script>
+
+</body>
+</html>
